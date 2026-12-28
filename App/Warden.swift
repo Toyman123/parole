@@ -10,6 +10,7 @@ final class Warden {
     struct Saved: Codable {
         var apps: [GuardedApp] = [], tasks: [Todo] = [], day = "", openID: String?, end: Date?, reason = "", breaks = 0, goals = "", palette = "moss", night = false
         var used: Int?
+        var met: Bool?, avoids: String?, history: [DayRecord]?, log: [DayRecord.Opened]?
     }
 
     let stage = Stage()
@@ -28,6 +29,14 @@ final class Warden {
     private(set) var offDuty = false
     private(set) var undoable: (Int, Todo)?
     var goals = "" { didSet { save() } }
+    /// What they always put off, in their words.
+    var avoids = "" { didSet { save() } }
+    private(set) var history: [DayRecord] = []
+    var met = false              // he has asked his opening questions
+    enum Intro { case goals, avoids }
+    private(set) var intro: Intro?
+    private(set) var leftover: [Todo] = []
+    private var log: [DayRecord.Opened] = []
     var paletteID = "moss" { didSet { save() } }
     var night = false { didSet { save() } }
     var draft = ""
@@ -65,6 +74,9 @@ final class Warden {
     var selectedApp: GuardedApp? { apps.first { $0.id == selected } }
     var placeholder: String {
         if proving != nil { return "I finished..." }
+        if intro == .goals { return "Get an internship" }
+        if intro == .avoids { return "Laundry, writing" }
+        if step == .plan, !leftover.isEmpty { return "Yes, and gym at 6" }
         if step == .plan { return "Essay by 5, gym at 6" }
         if timing { return "Essay is due at 5" }
         if adding { return "Laundry" }
@@ -78,8 +90,9 @@ final class Warden {
         let s = store.data(forKey: "warden").flatMap { try? JSONDecoder().decode(Saved.self, from: $0) } ?? Saved()
         goals = s.goals; paletteID = s.palette; night = s.night
         apps = s.apps; day = s.day; reason = s.reason; breaks = s.breaks; used = s.used ?? 0
+        avoids = s.avoids ?? ""; history = s.history ?? []; log = s.log ?? []; met = s.met ?? false
         if apps.isEmpty { step = .setup; say("New here? Pick who I’m locking up."); return }
-        guard s.day == Day.key(now()), !s.tasks.isEmpty else { newDay(); return }
+        guard s.day == Day.key(now()), !s.tasks.isEmpty else { tasks = s.tasks; newDay(); return }
         tasks = s.tasks; step = .idle
         for a in apps { stage.cells[a.id] = .init() }
         if let id = s.openID, apps.contains(where: { $0.id == id }), s.end.map({ $0 > now() }) ?? s.tasks.allSatisfy(\.done) {
@@ -91,7 +104,7 @@ final class Warden {
     }
 
     func save() {
-        let s = Saved(apps: apps, tasks: tasks, day: day, openID: step == .open ? openID : nil, end: end, reason: reason, breaks: breaks, goals: goals, palette: paletteID, night: night, used: used)
+        let s = Saved(apps: apps, tasks: tasks, day: day, openID: step == .open ? openID : nil, end: end, reason: reason, breaks: breaks, goals: goals, palette: paletteID, night: night, used: used, met: met, avoids: avoids, history: history, log: log)
         store.set(try? JSONEncoder().encode(s), forKey: "warden")
     }
     /// Saves, and makes the phone's real locks match.
@@ -100,10 +113,10 @@ final class Warden {
         Blocker.update(apps: apps, open: step == .open ? openApp : nil, until: end, offDuty: offDuty, day: Day.key(now()), planned: !tasks.isEmpty, next: sense.next?.title, palette: paletteID, night: night)
     }
 
-    private var sense: DaySense { DaySense(p: Plea(message: "", app: nil, appChosen: false, tasks: tasks, breaksTaken: breaks, usedMinutes: used, time: now())) }
+    private var sense: DaySense { DaySense(p: Plea(message: "", app: nil, appChosen: false, tasks: tasks, avoids: avoids, breaksTaken: breaks, usedMinutes: used, time: now())) }
 
     func newDay() {
-        if day != Day.key(now()) { used = 0 }
+        remember()
         timing = false; opened = nil; offer = nil
         flow?.cancel(); turn += 1; undoTimer?.cancel(); moodReset?.cancel()
         busy = false; queued = nil; pending = nil; undoable = nil; proving = nil; adding = false; offDuty = false
@@ -112,8 +125,44 @@ final class Warden {
         for a in apps { stage.cells[a.id] = .init() }
         step = apps.isEmpty ? .setup : .plan
         let h = Calendar.current.component(.hour, from: now())
-        say(apps.isEmpty ? "New here? Pick who I’m locking up." : "\(h < 5 || h >= 18 ? "Evening" : h < 12 ? "Morning" : "Hey"). What’s on today, and by when?")
+        let hello = "\(h < 5 || h >= 18 ? "Evening" : h < 12 ? "Morning" : "Hey")."
+        if apps.isEmpty { say("New here? Pick who I’m locking up.") }
+        else if !met { intro = .goals; say("Before I start. What are you working toward?") }
+        else { say("\(hello) \(askDay)") }
         sync()
+    }
+
+    /// Files the day away before the list is cleared, and keeps what wasn't finished.
+    private func remember() {
+        let today = Day.key(now()), sameDay = day == today
+        if !tasks.isEmpty {
+            history.removeAll { $0.day == day }
+            history.append(DayRecord(day: day, done: tasks.filter(\.done).map(\.title), left: left, opened: log))
+            history = Array(history.suffix(DayRecord.kept))
+            leftover = left.map { t in
+                var n = Todo(title: t.title); n.minutes = t.minutes; n.sizeSaid = t.sizeSaid
+                if sameDay { n.at = t.at; n.until = t.until; n.isEvent = t.isEvent; n.daysCarried = t.daysCarried } else { n.daysCarried = (t.daysCarried ?? 0) + 1 }
+                return n
+            }
+        }
+        if !sameDay { used = 0; log = [] }
+        intro = nil
+    }
+    private var askDay: String {
+        guard let t = leftover.first else { return "What’s on today, and by when?" }
+        let more = leftover.count - 1
+        return "You didn’t finish \(quoted(t.title))\(more > 0 ? " and \(more) more" : ""). Still on? What else?"
+    }
+    func forget() { history = []; log = []; avoids = ""; goals = ""; leftover = []; met = false; for i in tasks.indices { tasks[i].daysCarried = nil }; sync() }
+
+    private func answerIntro(_ q: Intro, _ text: String) {
+        let skip = noTimes(text) || text.range(of: #"^\s*(skip|idk|dunno|pass)\b"#, options: [.regularExpression, .caseInsensitive]) != nil
+        mood(.yes, for: 1.2)
+        switch q {
+        case .goals: if !skip { goals = String(text.prefix(200)) }; intro = .avoids; say("\(skip ? "Fine." : "Good one.") What do you always put off?")
+        case .avoids: if !skip { avoids = String(text.prefix(200)) }; intro = nil; met = true; say("\(skip ? "We’ll see." : "I’ll remember that.") \(askDay)"); sync()
+        }
+        focusAsked += 1
     }
 
     func setApps(_ new: [GuardedApp]) {
@@ -157,7 +206,7 @@ final class Warden {
         mine = ""; adding = false; proving = nil; timing = false; offer = nil
         switch step {
         case .setup: return
-        case .plan: mood(.ask); say("First, what do you have to do today?"); focusAsked += 1
+        case .plan: mood(.ask); say(intro == .goals ? "First, what are you working toward?" : intro == .avoids ? "First, what do you always put off?" : "First, what do you have to do today?"); focusAsked += 1
         case .open: say(openID == id ? "That one’s already out." : "One at a time.")
         case .idle:
             if selected != id { draft = "" }
@@ -174,6 +223,7 @@ final class Warden {
         if busy { let wasAdding = adding; adding = false; queued = { [weak self] in self?.adding = wasAdding; self?.send(text) }; return }
         mine = ""
         if step == .setup { return }
+        if let q = intro { answerIntro(q, text); return }
         if step == .plan { plan(text); return }
         if let id = proving { prove(id, text); return }
         if adding { adding = false; add(DayReader.split(text)); return }
@@ -190,7 +240,34 @@ final class Warden {
         ask(text)
     }
 
-    private func plan(_ text: String) {
+    private func plan(_ raw: String) {
+        var text = raw, kept: [Todo] = []
+        if !leftover.isEmpty {
+            func lead(_ words: String) -> Range<String.Index>? { raw.range(of: "^\\s*(" + words + ")\\b[\\s,.!]*(and\\b|also\\b|plus\\b|but\\b|just\\b)?\\s*", options: [.regularExpression, .caseInsensitive]) }
+            if let r = lead("no|nope|nah|not anymore|did it|done") {
+                text = String(raw[r.upperBound...]); leftover = []
+                if text.isEmpty { mood(.ask); say("Okay, that’s gone. So what’s on today?"); return }
+            } else {
+                if let r = lead("yes|yeah|yep|yup|yea|still on|still|both|all of it|all|ok|okay|sure") { text = String(raw[r.upperBound...]) }
+                kept = leftover
+            }
+        }
+        // Something they typed again isn't added twice; its new time wins.
+        var items = DayReader.split(text).filter { !Self.clean($0).isEmpty }
+        items.removeAll { part in
+            guard let i = RuleJudge().match(part, in: kept) else { return false }
+            let t = DayReader.todo(part, now: now()); if t.at != nil { kept[i].at = t.at; kept[i].until = t.until; kept[i].isEvent = t.isEvent }; if t.minutes != nil { kept[i].minutes = t.minutes; kept[i].sizeSaid = true }
+            return true
+        }
+        if !kept.isEmpty {
+            leftover = []; tasks = Array(kept.prefix(Verdict.maxTasks)); step = .idle; Checkin.done()
+            let old = tasks[0], n = (old.daysCarried ?? 0) + 1, line = n > 1 ? "\(quoted(old.title)) is on day \(DayReader.spell(n)). Let’s end that." : "Okay. \(quoted(old.title)) stays."
+            if items.isEmpty { mood(.yes, for: 1.5); say(line); sync(); sizeUp() } else { add(items, line: line) }
+            return
+        }
+        planFresh(text)
+    }
+    private func planFresh(_ text: String) {
         let items = DayReader.split(text).map(Self.clean).filter { !$0.isEmpty }
         if items.isEmpty || (items.count == 1 && items[0].range(of: #"^(nothing|none|no|idk|nah|n/a|nothing really)$"#, options: [.regularExpression, .caseInsensitive]) != nil) {
             mood(.ask); say("Nothing at all? Give me one thing."); return
@@ -237,7 +314,7 @@ final class Warden {
     /// Puts the question to the judge and acts on the answer.
     private func ask(_ text: String) {
         mine = text; mood(.think); say("Hmm."); chat.removeLast()
-        let plea = Plea(message: text, app: selectedApp?.name, appChosen: selected != nil, appOut: step == .open, tasks: tasks, goals: goals, chat: chat, refusals: refusals, vague: vague, breaksTaken: breaks, usedMinutes: used, time: now())
+        let plea = Plea(message: text, app: selectedApp?.name, appChosen: selected != nil, appOut: step == .open, tasks: tasks, goals: goals, avoids: avoids, history: history, chat: chat, refusals: refusals, vague: vague, breaksTaken: breaks, usedMinutes: used, time: now())
         chat.append(.init(who: .me, text: text))
         run { [self] in
             let t0 = Date()
@@ -356,7 +433,7 @@ final class Warden {
     private func bringBack(_ said: String?) {
         guard let id = openID, let i = apps.firstIndex(where: { $0.id == id }) else { return }
         // Really lock first; the walk back is only for show.
-        if let o = opened, end != nil { used += max(1, Int((min(now(), end!).timeIntervalSince(o) / 60).rounded())) }
+        if let o = opened, end != nil { let m = max(1, Int((min(now(), end!).timeIntervalSince(o) / 60).rounded())); used += m; log.append(.init(app: apps[i].name, minutes: m, why: reason)) }
         opened = nil; openID = nil; end = nil; reason = ""; step = .idle; proving = nil; sync()
         mood(.flat); if let said { say(said) }
         run { [self] in

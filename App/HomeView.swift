@@ -102,7 +102,7 @@ struct HomeView: View {
         ScrollView {
             VStack(spacing: 0) {
                 if w.step == .plan {
-                    Text("Apps stay locked until you tell me. After that, I decide from what your day looks like.").font(.onest(16)).foregroundStyle(t[.quiet]).frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 8)
+                    Text(w.intro != nil ? "Two quick questions so I know you. You can say “skip”." : "Apps stay locked until you tell me. After that, I decide from what your day looks like.").font(.onest(16)).foregroundStyle(t[.quiet]).frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 8)
                 }
                 ForEach(w.tasks) { x in
                     HStack(spacing: 0) {

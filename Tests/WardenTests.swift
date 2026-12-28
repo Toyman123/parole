@@ -6,12 +6,12 @@ import XCTest
     var clock = Date(timeIntervalSince1970: 1_798_480_000)
     let suite = "guard-tests"
 
-    func make(_ j: Judge = RuleJudge(), n: Int = 5, fresh: Bool = true) -> Warden {
+    func make(_ j: Judge = RuleJudge(), n: Int = 5, fresh: Bool = true, met: Bool = true) -> Warden {
         let d = UserDefaults(suiteName: suite)!; if fresh { d.removePersistentDomain(forName: suite) }
         let w = Warden(judge: j, store: d); w.stage.still = true; w.now = { self.clock }
         w.stage.resize(CGSize(width: 390, height: 600), smallest: 500, scale: 3, count: n)
         w.start()
-        if fresh { w.setApps((0..<n).map { GuardedApp(id: "a\($0)", name: "App\($0)", kind: .demo(icon: URL(string: "https://example.com")!)) }) }
+        if fresh { w.met = met; w.setApps((0..<n).map { GuardedApp(id: "a\($0)", name: "App\($0)", kind: .demo(icon: URL(string: "https://example.com")!)) }) }
         return w
     }
     func idle(_ w: Warden, file: StaticString = #filePath, line: UInt = #line) async {
@@ -75,12 +75,32 @@ import XCTest
         let w = make(); w.sizer = { $0 == "Zorb" ? 300 : nil }; clock = Calendar.current.date(bySettingHour: 10, minute: 0, second: 0, of: clock)!; w.newDay()
         await say(w, "zorb, gym"); try? await Task.sleep(for: .milliseconds(50)); XCTAssertEqual(w.tasks.map(\.size), [300, 60]); XCTAssertEqual(w.tasks[0].detail, "~5h")
         await say(w, "zorb takes 20 minutes"); XCTAssertEqual(w.tasks[0].size, 20); XCTAssertEqual(w.tasks[0].detail, "20m"); XCTAssertEqual(w.tasks.count, 2)
-        w.newDay(); await say(w, "essay 5 hours by 9pm, study"); XCTAssertEqual(w.line, "About seven hours of work. Full day."); XCTAssertEqual(w.tasks[0].title, "Essay"); XCTAssertEqual(w.tasks[0].detail, "by 9 PM · 5h")
+        w.newDay(); await say(w, "no"); await say(w, "essay 5 hours by 9pm, study"); XCTAssertEqual(w.line, "About seven hours of work. Full day."); XCTAssertEqual(w.tasks[0].title, "Essay"); XCTAssertEqual(w.tasks[0].detail, "by 9 PM · 5h")
     }
     func testAsksForTimes() async {
         let w = make(); clock = Calendar.current.date(bySettingHour: 10, minute: 0, second: 0, of: clock)!; w.newDay()
         await say(w, "essay, gym"); XCTAssertTrue(w.line.hasSuffix("anything huge?")); await say(w, "gym is at 6"); XCTAssertEqual(w.tasks[1].clock, "6 PM"); XCTAssertEqual(w.tasks.count, 2)
-        w.newDay(); await say(w, "essay, gym"); await say(w, "nope"); XCTAssertTrue(w.line.hasPrefix("Okay"))
+        w.newDay(); await say(w, "no"); await say(w, "essay, gym"); await say(w, "nope"); XCTAssertTrue(w.line.hasPrefix("Okay"))
+    }
+    func testMeetsYouFirst() async {
+        let w = make(met: false); XCTAssertTrue(w.line.contains("working toward")); w.tap("a0"); XCTAssertTrue(w.line.contains("working toward"))
+        await say(w, "get an internship"); XCTAssertEqual(w.goals, "get an internship"); XCTAssertTrue(w.line.contains("put off")); await say(w, "laundry"); XCTAssertEqual(w.avoids, "laundry"); XCTAssertTrue(w.met); XCTAssertTrue(w.tasks.isEmpty)
+        await say(w, "gym, laundry"); XCTAssertEqual(w.tasks.count, 2); w.tap("a0"); await say(w, "i'm bored"); XCTAssertTrue(w.line.contains("Laundry"), w.line)
+        w.newDay(); XCTAssertNil(w.intro)
+    }
+    func testRemembersYesterday() async {
+        let w = make(); clock = Calendar.current.date(bySettingHour: 10, minute: 0, second: 0, of: clock)!; w.newDay()
+        await say(w, "essay by 5, gym"); w.toggle(w.tasks[1].id); w.tap("a0"); await say(w, "need a video for my essay"); clock += 300; w.lockUp(); await idle(w)
+        clock += 86400; let b = make(fresh: false); XCTAssertEqual(b.step, .plan); XCTAssertTrue(b.line.contains("didn’t finish “Essay”"), b.line)
+        XCTAssertEqual(b.history.last?.done, ["Gym"]); XCTAssertEqual(b.history.last?.minutes, 5); XCTAssertEqual(b.history.last?.opened.first?.app, "App0")
+        await say(b, "yes and laundry"); XCTAssertEqual(b.tasks.map(\.title), ["Essay", "Laundry"]); XCTAssertNil(b.tasks[0].at); XCTAssertEqual(b.tasks[0].daysCarried, 1); XCTAssertNil(b.tasks[1].daysCarried)
+        clock += 86400; b.wokeUp(); await say(b, "finish the essay by 6, dishes"); XCTAssertEqual(b.tasks.map(\.title), ["Essay", "Laundry", "Dishes"]); XCTAssertEqual(b.tasks[0].daysCarried, 2); XCTAssertEqual(b.tasks[0].clock, "by 6 PM")
+        b.toggle(b.tasks[2].id); b.tap("a0"); await say(b, "can i take a break"); XCTAssertNil(b.openID); XCTAssertTrue(b.line.contains("three days"), b.line)
+        clock += 86400; b.wokeUp(); await say(b, "no"); XCTAssertEqual(b.step, .plan); await say(b, "read"); XCTAssertEqual(b.tasks.map(\.title), ["Read"]); XCTAssertEqual(b.history.count, 3)
+        b.forget(); XCTAssertTrue(b.history.isEmpty); XCTAssertFalse(b.met)
+    }
+    func testNewDayButtonKeepsUnfinished() async {
+        let w = make(); await say(w, "essay, gym"); w.newDay(); XCTAssertTrue(w.line.contains("Essay")); await say(w, "yep"); XCTAssertEqual(w.tasks.count, 2); XCTAssertNil(w.tasks[0].daysCarried)
     }
     func testManyApps() async {
         let w = make(n: 12); await say(w, "essay, gym"); XCTAssertEqual(w.stage.cells.count, 12); w.tap("a11"); await say(w, "need a video for my essay"); XCTAssertEqual(w.openID, "a11")

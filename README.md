@@ -22,6 +22,7 @@ A pixel prison guard keeps your apps locked. You tell him what you have to do to
 ## The day
 - A day starts at 4 a.m. Locked apps stay locked until the person checks in.
 - iOS can't open an app by itself. About a minute after the first pickup, `Monitor` sends a message. A 9 a.m. one is the backup.
+- He asks for goals and what they put off once, then keeps 14 days on the phone (`App/Memory.swift`). Unfinished things carry over, and on the third day they block breaks.
 - `App/DayPlan.swift` reads times ("essay by 5"), and `DaySense` limits every answer, including an AI's. He sets the time from how much work is left (`App/TaskSize.swift` estimates each task), what's close and what the app is for. On a full day, asking for a lot is a no with a smaller offer. The most he ever gives is 30 minutes.
 
 ## Before launch

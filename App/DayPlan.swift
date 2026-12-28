@@ -105,7 +105,7 @@ struct DaySense {
     var coming: Todo? { p.left.filter { ($0.at ?? .distantPast) > p.time }.min { $0.at! < $1.at! } }
     var minutesToNext: Int? { coming?.at.map { Int($0.timeIntervalSince(p.time) / 60) } }
     /// What to point him at: running now, late, soonest, then the list in order.
-    var next: Todo? { onNow ?? late ?? coming ?? p.left.first }
+    var next: Todo? { onNow ?? late ?? coming ?? p.left.first(where: \.isStale) ?? RuleJudge().match(p.avoids, in: p.tasks).map { p.tasks[$0] } ?? p.left.first }
     /// The task this is for, if the reason names one. Its own deadline shouldn't count against it.
     private var helping: Todo? { RuleJudge().match(p.message, in: p.tasks).map { p.tasks[$0] } }
     private func presses(_ t: Todo) -> Bool { t.isEvent == true || t.id != helping?.id }
@@ -116,6 +116,7 @@ struct DaySense {
         if let t = onNow { return "\(quoted(t.title)) is right now. Go." }
         if let t = late { return "\(quoted(t.title)) was due at \(DayReader.clockText(t.at!)). That first." }
         if let t = coming, let m = minutesToNext, m <= 60 { return "\(quoted(t.title)) is \(t.isEvent == true ? "in" : "due in") \(m < 2 ? "a minute" : "\(m) minutes"). Not now." }
+        if let t = p.left.first(where: \.isStale) { return "\(quoted(t.title)) has been on here \(DayReader.spell((t.daysCarried ?? 0) + 1)) days. That first." }
         if !earned { return "Finish one thing, then ask me again." }
         return load == .swamped ? "\(pile) Knock out another first." : nil
     }

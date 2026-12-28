@@ -26,6 +26,9 @@ enum GuardPrompt {
         var s = "Now: \(f.string(from: p.time))\nToday's tasks:\n"
         s += p.tasks.enumerated().map { "\($0.offset + 1). \($0.element.title)\($0.element.clock.map { ", \($0)" } ?? ""), takes \($0.element.sizeSaid == true ? "" : "about ")\($0.element.size) minutes [\($0.element.done ? "finished" : $0.element.isLate(p.time) ? "late" : $0.element.isOn(p.time) ? "happening now" : "not finished")]" }.joined(separator: "\n")
         if !p.goals.isEmpty { s += "\nWhat they are working toward: \(p.goals)" }
+        if !p.avoids.isEmpty { s += "\nWhat they always put off: \(p.avoids)" }
+        for t in p.left where (t.daysCarried ?? 0) > 0 { s += "\n\(t.title) has been pushed back \(t.daysCarried!) day(s)." }
+        if !p.history.isEmpty { s += "\nEarlier days: " + p.history.suffix(5).map { "\($0.name): \($0.summary)" }.joined(separator: "; ") }
         s += "\nThey want: \(p.appChosen ? (p.app ?? "an app whose name you can't see") : "no app chosen yet")"
         if p.appOut { s += " (an app is already out, so don't open another)" }
         s += "\nBreaks taken: \(p.breaksTaken). Tasks finished: \(p.doneCount). Refusals so far: \(p.refusals). Minutes opened today: \(p.usedMinutes). Work left: \(DaySense(p: p).workLeft) minutes, time left today: \(DaySense(p: p).dayLeft) minutes."

@@ -5,6 +5,7 @@ struct SettingsView: View {
     @Bindable var w: Warden
     @Environment(\.dismiss) private var dismiss
     @State private var picking = false
+    @State private var sure = false
 
     var body: some View {
         let t = w.tones
@@ -38,6 +39,16 @@ struct SettingsView: View {
                 section("What you’re working toward") {
                     TextField("", text: $w.goals, prompt: Text("Get an internship, pass orgo").foregroundStyle(t[.quiet]), axis: .vertical).font(.onest(17)).lineLimit(2...4).padding(14).background(t[.field], in: .rect(cornerRadius: 18, style: .continuous)).accessibilityIdentifier("goals")
                     Text("The AI keeps this in mind when you ask for something.").font(.onest(14)).foregroundStyle(t[.quiet])
+                }
+                section("What you always put off") {
+                    TextField("", text: $w.avoids, prompt: Text("Laundry, writing").foregroundStyle(t[.quiet]), axis: .vertical).font(.onest(17)).lineLimit(1...3).padding(14).background(t[.field], in: .rect(cornerRadius: 18, style: .continuous)).accessibilityIdentifier("avoids")
+                    Text("He’ll push you to do these first.").font(.onest(14)).foregroundStyle(t[.quiet])
+                }
+                if !w.history.isEmpty {
+                    section("What he remembers") {
+                        ForEach(w.history.suffix(7).reversed()) { d in HStack { Text(d.name).font(.onest(15, bold: true)); Spacer(); Text(d.summary).font(.onest(15)).foregroundStyle(t[.quiet]) } }
+                        Button { if sure { w.forget(); sure = false } else { sure = true } } label: { Text(sure ? "Really forget it all?" : "Forget everything").font(.onest(16, bold: true)).frame(maxWidth: .infinity).frame(height: 50).background(t[.field], in: .capsule) }.buttonStyle(Press()).accessibilityIdentifier("forget")
+                    }
                 }
                 section("Who’s deciding") {
                     Text(brain).font(.onest(15)).foregroundStyle(t[.quiet])

@@ -5,6 +5,8 @@ struct Todo: Codable, Equatable, Identifiable { var id = UUID(); var title: Stri
     var at: Date?; var until: Date?; var isEvent: Bool?
     /// Minutes it takes, and whether they told us or it's a guess.
     var minutes: Int?; var sizeSaid: Bool?
+    /// How many days it has been pushed back.
+    var daysCarried: Int?
 }
 struct ChatLine: Codable, Equatable { enum Who: String, Codable { case me, him }; var who: Who; var text: String }
 
@@ -16,6 +18,8 @@ struct Plea: Equatable {
     var appOut: Bool = false
     var tasks: [Todo]
     var goals: String = ""
+    var avoids: String = ""      // what they say they always put off
+    var history: [DayRecord] = []
     var chat: [ChatLine] = []
     var refusals = 0
     var vague = 0

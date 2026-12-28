@@ -12,7 +12,7 @@ final class FlowTests: XCTestCase {
         shot("01-welcome"); app.buttons["choose"].tap()
         XCTAssertTrue(app.buttons["pick-YouTube"].waitForExistence(timeout: 15)); 
         for n in ["Instagram", "YouTube", "TikTok", "Reddit", "Snapchat", "Netflix", "Discord"] { let b = app.buttons["pick-\(n)"]; if b.exists { b.tap() } }
-        sleep(1); shot("02-picker"); app.buttons["lockup"].tap(); sleep(1); shot("03-plan")
+        sleep(1); shot("02-picker"); app.buttons["lockup"].tap(); sleep(1); shot("03-meet"); say("get an internship"); line("put off"); say("laundry"); line("remember that"); shot("03-plan")
         say("finish essay by 11:59pm, gym"); XCTAssertTrue(app.buttons["task-Gym"].waitForExistence(timeout: 9)); sleep(1); shot("04-list-typing")
         app.buttons["cell-YouTube"].tap(); line("YouTube? Why?"); say("i'm bored"); line("Nope"); shot("05-no")
         say("I need a tutorial for my essay for 10 minutes"); for i in 0..<7 { usleep(250_000); shot("06-out-\(i)") }
