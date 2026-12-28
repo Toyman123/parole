@@ -23,7 +23,7 @@ targetTemplates:
     info:
       path: Generated/${target_name}-Info.plist
       properties:
-        CFBundleDisplayName: Guard
+        CFBundleDisplayName: Parole
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         UILaunchScreen: {}
