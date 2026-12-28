@@ -1,0 +1,5 @@
+build/
+Generated/
+*.xcodeproj/
+node_modules/
+.env*

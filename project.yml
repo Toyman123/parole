@@ -1,0 +1,81 @@
+# Run `xcodegen` here after adding or removing files. The .xcodeproj is generated.
+# Guard      = the real app: blocks apps with Screen Time. Needs a paid Apple Developer account.
+# GuardDemo  = same app without blocking, so it runs with a free Apple account and in the simulator.
+name: Guard
+options:
+  deploymentTarget: { iOS: "26.0" }
+  createIntermediateGroups: true
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    TARGETED_DEVICE_FAMILY: "1"
+    CODE_SIGN_STYLE: Automatic
+    # Address of the Claude server, for example example.vercel.app Empty = on-device AI only.
+    GUARD_SERVER_HOST: ""
+targetTemplates:
+  AppBase:
+    type: application
+    platform: iOS
+    sources: [App, Shared]
+    settings: { base: { ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon } }
+    info:
+      path: Generated/${target_name}-Info.plist
+      properties:
+        CFBundleDisplayName: Guard
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        UIAppFonts: [onest-500.ttf, onest-700.ttf]
+        GuardServerHost: $(GUARD_SERVER_HOST)
+        ITSAppUsesNonExemptEncryption: false
+  Extension:
+    type: app-extension
+    platform: iOS
+    settings: { base: { SKIP_INSTALL: YES } }
+targets:
+  Guard:
+    templates: [AppBase]
+    settings: { base: { PRODUCT_BUNDLE_IDENTIFIER: com.rotblock.app } }
+    entitlements: { path: Generated/Guard.entitlements, properties: &ent { com.apple.developer.family-controls: true, com.apple.security.application-groups: [group.com.rotblock.app] } }
+    dependencies: [{ target: GuardShield }, { target: GuardShieldAction }, { target: GuardMonitor }]
+  GuardDemo:
+    templates: [AppBase]
+    settings: { base: { PRODUCT_BUNDLE_IDENTIFIER: com.rotblock.app.demo, SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) DEMO" } }
+  GuardShield:
+    templates: [Extension]
+    sources: [Shield, Shared]
+    settings: { base: { PRODUCT_BUNDLE_IDENTIFIER: com.rotblock.app.shield } }
+    entitlements: { path: Generated/Shield.entitlements, properties: *ent }
+    info: { path: Generated/Shield-Info.plist, properties: { CFBundleShortVersionString: $(MARKETING_VERSION), CFBundleVersion: $(CURRENT_PROJECT_VERSION), NSExtension: { NSExtensionPointIdentifier: com.apple.ManagedSettingsUI.shield-configuration-service, NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).ShieldScreen } } }
+  GuardShieldAction:
+    templates: [Extension]
+    sources: [ShieldAction, Shared]
+    settings: { base: { PRODUCT_BUNDLE_IDENTIFIER: com.rotblock.app.shieldaction } }
+    entitlements: { path: Generated/ShieldAction.entitlements, properties: *ent }
+    info: { path: Generated/ShieldAction-Info.plist, properties: { CFBundleShortVersionString: $(MARKETING_VERSION), CFBundleVersion: $(CURRENT_PROJECT_VERSION), NSExtension: { NSExtensionPointIdentifier: com.apple.ManagedSettings.shield-action-service, NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).ShieldButtons } } }
+  GuardMonitor:
+    templates: [Extension]
+    sources: [Monitor, Shared]
+    settings: { base: { PRODUCT_BUNDLE_IDENTIFIER: com.rotblock.app.monitor } }
+    entitlements: { path: Generated/Monitor.entitlements, properties: *ent }
+    info: { path: Generated/Monitor-Info.plist, properties: { CFBundleShortVersionString: $(MARKETING_VERSION), CFBundleVersion: $(CURRENT_PROJECT_VERSION), NSExtension: { NSExtensionPointIdentifier: com.apple.deviceactivity.monitor-extension, NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).Relocker } } }
+  GuardTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources: [Tests]
+    dependencies: [{ target: GuardDemo }]
+    settings: { base: { GENERATE_INFOPLIST_FILE: YES, PRODUCT_BUNDLE_IDENTIFIER: com.rotblock.app.tests } }
+  GuardUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [UITests]
+    dependencies: [{ target: GuardDemo }]
+    settings: { base: { GENERATE_INFOPLIST_FILE: YES, PRODUCT_BUNDLE_IDENTIFIER: com.rotblock.app.uitests } }
+schemes:
+  Guard: { build: { targets: { Guard: all } } }
+  GuardDemo:
+    build: { targets: { GuardDemo: all } }
+    test: { targets: [GuardTests, GuardUITests] }
