@@ -46,6 +46,7 @@ for c in cases {
         rows.append(Row(id: c.id, system: name, label: c.label, got: got, ms: Int(Date().timeIntervalSince(t0) * 1000)))
     }
     await time("rules") { outcome(RuleJudge().verdict(p).checked(for: p)) }
+    await time("new_rules") { outcome(CueJudge().verdict(p).checked(for: p)) }
     await time("ai_alone") { try await alone(p) }
     // What the app ships: AI plus rules, falling back to rules if the AI refuses to answer.
     await time("shipped") { outcome(await JudgePanel(judges: [DeviceJudge()]).decide(p)) }

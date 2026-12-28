@@ -45,6 +45,15 @@ struct DeviceJudge: Judge {
         var kind: Kind
     }
     enum Problem: Error { case unavailable, slow }
+    /// Why the AI can't help, said to the person. Nil when it can.
+    static var help: String? {
+        guard case .unavailable(let why) = SystemLanguageModel.default.availability else { return nil }
+        return switch why {
+        case .appleIntelligenceNotEnabled: "He’s using simple rules. Turn on Apple Intelligence in your iPhone’s settings and he gets a lot sharper."
+        case .modelNotReady: "He’s using simple rules while your iPhone finishes downloading Apple Intelligence."
+        default: "He works with simple rules on this iPhone. He’s a lot sharper on iPhone 15 Pro and newer."
+        }
+    }
     static var isAvailable: Bool { if case .available = SystemLanguageModel.default.availability { true } else { false } }
 
     static let sorting = """

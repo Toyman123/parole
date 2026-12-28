@@ -76,7 +76,7 @@ struct JudgePanel: Judge {
         if let v = Self.worried(p) { return v }
         for j in judges { if let v = try? await j.decide(p) { Self.lastUsed = String(describing: type(of: j)); return v.checked(for: p) } }
         Self.lastUsed = "RuleJudge"
-        return RuleJudge().verdict(p).checked(for: p)
+        return CueJudge().verdict(p).checked(for: p)
     }
     /// If someone may be in danger, no AI and no bargaining. Always the same kind words.
     static func worried(_ p: Plea) -> Verdict? {

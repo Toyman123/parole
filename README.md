@@ -8,13 +8,14 @@ A pixel prison guard keeps your apps locked. You tell him what you have to do to
 ## Commands
 - `tools/build.sh` builds both.
 - `tools/test.sh` runs all tests on two iPhone sizes. `tools/shots.sh big` saves the screenshots.
+- `tools/eval.sh dev` scores him on the practice excuses.
 - `tools/mac-ai.sh` scores the on-device AI on 40 excuses.
 - `cd server && npm test` tests the Claude server.
 
 ## Who decides
 1. Claude, through `server/`, if `GUARD_SERVER_HOST` in `project.yml` is set (host only, such as `example.vercel.app`).
 2. Apple's on-device AI plus fixed rules, on iPhones with Apple Intelligence.
-3. Word rules, if neither answers.
+3. Word rules (`App/CueJudge.swift`), if neither answers. They let more excuses through, so the app tells people it works better on iPhone 15 Pro and newer. Scores are in `eval/README.md`.
 
 `Verdict.checked` limits every answer. Messages about self-harm skip all of this and always point to 988.
 

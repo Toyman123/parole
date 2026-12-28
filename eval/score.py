@@ -6,7 +6,7 @@ def wilson(k, n, z=1.96):
 def pct(k,n): lo,hi=wilson(k,n); return f"{100*k/n:.0f}% ({k}/{n}, {100*lo:.0f}-{100*hi:.0f})" if n else "-"
 rows=json.load(open(sys.argv[1]))
 print("| System | Exact match | Opened when it shouldn't | Refused a good reason | Asked on a good reason | Median time | No answer |\n|---|---|---|---|---|---|---|")
-for s in ["rules","ai_alone","shipped"]:
+for s in ["rules","new_rules","ai_alone","shipped"]:
     r=[x for x in rows if x["system"]==s]
     if not r: continue
     bad=[x for x in r if x["label"]!="open"]; good=[x for x in r if x["label"]=="open"]

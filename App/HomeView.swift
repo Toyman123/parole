@@ -67,6 +67,7 @@ struct HomeView: View {
             if w.step == .setup {
                 Text("He keeps your apps locked. To get one out, tell him what you have to do and why you need it.")
                     .font(.onest(16)).foregroundStyle(t[.quiet]).frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 4).padding(.top, 8).padding(.bottom, 6)
+                if let help = DeviceJudge.help { Text(help).font(.onest(14)).foregroundStyle(t[.quiet]).frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 4).padding(.bottom, 6) }
                 Button { picking = true } label: { Text("Choose apps to lock").font(.onest(17, bold: true)).frame(maxWidth: .infinity).frame(height: 54).background(t[.ink], in: .capsule).foregroundStyle(t[.card]) }
                     .buttonStyle(Press()).accessibilityIdentifier("choose")
             } else {

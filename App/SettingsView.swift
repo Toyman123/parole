@@ -55,10 +55,10 @@ struct SettingsView: View {
         switch last {
         case "ClaudeJudge": return "Claude made the last call." + sends
         case "DeviceJudge": return "Apple’s AI on this phone made the last call, with a few fixed rules." + (sends.isEmpty ? " Nothing you type leaves it." : sends)
-        case "RuleJudge": return "Simple rules made the last call, because no AI answered. He’s easier to fool this way." + sends
+        case "RuleJudge": return (DeviceJudge.help ?? "Simple rules made the last call, because the AI didn’t answer.") + sends
         default:
             if !sends.isEmpty { return "Claude." + sends }
-            return DeviceJudge.isAvailable ? "Apple’s AI, on this phone. Nothing you type leaves it." : "Simple rules. Apple Intelligence isn’t on, so he’s easier to fool."
+            return DeviceJudge.isAvailable ? "Apple’s AI, on this phone. Nothing you type leaves it." : (DeviceJudge.help ?? "Simple rules.")
         }
     }
 }
