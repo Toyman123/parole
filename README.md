@@ -1,6 +1,14 @@
-# The guard app
+# Parole
 
-A pixel prison guard keeps your apps locked. You tell him what you have to do today, and he decides if your reason is good enough.
+An iPhone app where a pixel prison guard holds your distracting apps. You tell him what you have to do today, then why you want an app, and he decides if your reason is good enough.
+
+**Status:** a working demo. The guard, the on-device AI, goals, to-dos and memory of past days run on an iPhone. Real app locking is written but hasn't been tested on a phone yet, because it needs a paid Apple Developer account.
+
+Try his backup word rules in the browser: https://troy-goetz.vercel.app/#parole
+
+**How well he decides:** 80% right on 138 test excuses, against 62% for Apple's on-device AI deciding alone. AI wrote and labeled the excuses. Method, ranges and limits are in [eval/README.md](eval/README.md).
+
+The code still calls the app "Guard". There are two versions:
 
 - `Guard`: the real app. It locks apps through Screen Time, so it needs a paid Apple Developer account and a real iPhone.
 - `GuardDemo`: same app without real locking. Runs in the simulator, or on your own phone with a free account.
