@@ -74,7 +74,7 @@ struct HomeView: View {
                 Text("He keeps your apps locked. To get one out, tell him what you have to do and why you need it.")
                     .font(.onest(16)).foregroundStyle(t[.quiet]).frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 4).padding(.top, 8).padding(.bottom, 6)
                 if let help = DeviceJudge.help { Text(help).font(.onest(14)).foregroundStyle(t[.quiet]).frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 4).padding(.bottom, 6) }
-                Button { picking = true } label: { Text("Choose apps to lock").font(.onest(17, bold: true)).frame(maxWidth: .infinity).frame(height: 54).background(t[.ink], in: .capsule).foregroundStyle(t[.card]) }
+                Button { picking = true } label: { Text("Choose apps to lock").font(.onest(17, bold: true)).frame(maxWidth: .infinity).frame(height: 54).background(t[.go], in: .capsule).foregroundStyle(t[.goInk]) }
                     .buttonStyle(Press()).accessibilityIdentifier("choose")
             } else {
                 if !tight || w.step == .plan && !typing { list(t).frame(maxHeight: tall ? 176 : 88).fixedSize(horizontal: false, vertical: true) }
@@ -99,7 +99,7 @@ struct HomeView: View {
                 AppName(app: a).font(.onest(15, bold: true))
                 Text(w.reason).font(.onest(14)).foregroundStyle(t[.quiet])
             }.lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
-            Button("Lock it up") { w.lockUp() }.font(.onest(16, bold: true)).padding(.horizontal, 16).frame(height: 44).background(t[.ink], in: .capsule).foregroundStyle(t[.card]).buttonStyle(Press()).fixedSize().accessibilityIdentifier("lock")
+            Button("Lock it up") { w.lockUp() }.font(.onest(16, bold: true)).padding(.horizontal, 16).frame(height: 44).background(t[.go], in: .capsule).foregroundStyle(t[.goInk]).buttonStyle(Press()).fixedSize().accessibilityIdentifier("lock")
         }
         .padding(.horizontal, 4).frame(height: 52)
     }

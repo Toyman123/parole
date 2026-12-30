@@ -106,4 +106,12 @@ import XCTest
         let w = make(n: 12); await say(w, "essay, gym"); XCTAssertEqual(w.stage.cells.count, 12); w.tap("a11"); await say(w, "need a video for my essay"); XCTAssertEqual(w.openID, "a11")
         w.setApps(Array(w.apps.prefix(3))); XCTAssertNil(w.openID); XCTAssertEqual(w.stage.cells.count, 3); XCTAssertEqual(w.step, .idle)
     }
+    func testOldGreenMovesToBrickOnce() throws {
+        let d = UserDefaults(suiteName: "palette-test")!; d.removePersistentDomain(forName: "palette-test")
+        func load() -> Warden { let w = Warden(store: d); w.start(); return w }
+        func save(_ p: String) throws { d.set(try JSONEncoder().encode(Warden.Saved(palette: p)), forKey: "warden") }
+        try save("moss"); XCTAssertEqual(load().paletteID, "brick")
+        try save("sky"); XCTAssertEqual(load().paletteID, "sky")
+        let w = load(); w.paletteID = "moss"; XCTAssertEqual(load().paletteID, "moss", "green picked on purpose stays")
+    }
 }

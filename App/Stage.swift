@@ -220,9 +220,9 @@ extension Stage {
         p(0, FL, W, H-FL, a.floor)
         for (n, y) in stride(from: FL+5, to: H, by: 5).enumerated() { p(0, y, W, 1, a.plank); for x in stride(from: 20 + Double(n)*17, to: W, by: 52) { p(x, y-4, 1, 4, a.plank) } }
         let all = Path(CGRect(x: 0, y: -above*s, width: W*s, height: (above+H)*s)), spot = CGPoint(x: W/2*s, y: (FL-26)*s)
+        r.c.fill(all, with: .radialGradient(Gradient(colors: [.black.opacity(0), .black.opacity(0), Color(hex: a.line).opacity(a.dusk)]), center: spot, startRadius: 0, endRadius: W*1.05*s))
         // Behind the clock and buttons the bricks fade out, so the text there stays easy to read.
         if above > 0 { r.c.fill(Path(CGRect(x: 0, y: -above*s, width: W*s, height: above*s)), with: .linearGradient(Gradient(colors: [Color(hex: r.t.bg), Color(hex: r.t.bg).opacity(0.75), Color(hex: r.t.bg).opacity(0)]), startPoint: CGPoint(x: 0, y: -above*s), endPoint: .zero)) }
-        r.c.fill(all, with: .radialGradient(Gradient(colors: [.black.opacity(0), .black.opacity(0), Color(hex: a.line).opacity(a.dusk)]), center: spot, startRadius: 0, endRadius: W*1.05*s))
         r.c.fill(all, with: .radialGradient(Gradient(colors: [Color(hex: a.glow).opacity(a.glowing), Color(hex: a.glow).opacity(0)]), center: spot, startRadius: 0, endRadius: 62*s))
     }
 
@@ -236,6 +236,7 @@ extension Stage {
         if st { r(X-1, FL-9, 36, 3, .mid); r(X+1, FL-6, 3, 6, .mid); r(X+30, FL-6, 3, 6, .mid) }
         r(X+2, Y+10+B, 30, 27-B, .line); r(X, Y+13+B, 34, 21-B, .line); r(X+4, Y+12+B, 26, 23-B, .face); r(X+2, Y+15+B, 30, 17-B, .face)
         r(d > 0 ? X+2 : X+30, Y+16+B, 2, 15-B, .shade); r(X+5, Y+33, 24, 2, .shade)
+        if r.t.accents != nil { r(X+4, Y+12+B, 26, 1, .shine) }
         if st { r(X+15, Y+7+B, 2, 3, .line); r(X+18, Y+8+B, 2, 2, .line) }
         else { r(X+7, Y+1, 20, 9, .line); r(X+9, Y, 16, 2, .line); r(X+9, Y+2, 16, 5, .cap); r(X+15, Y+2, 4, 4, .badge); r(X+16, Y+3, 2, 2, .line); r(X + 3*d, Y+9, 34, 3, .line) }
         r(X+5, Y+27, 3, 2, .cheek); r(X+26, Y+27, 3, 2, .cheek)

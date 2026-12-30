@@ -10,6 +10,8 @@ final class Warden {
     struct Saved: Codable {
         var apps: [GuardedApp] = [], tasks: [Todo] = [], day = "", openID: String?, end: Date?, reason = "", breaks = 0, goals = "", palette = "brick", night = false
         var used: Int?
+        /// Saved since Brick became the main look. Before that, green was only the default, so it moves over once.
+        var brick: Bool?
         var met: Bool?, avoids: String?, history: [DayRecord]?, log: [DayRecord.Opened]?
     }
 
@@ -88,7 +90,7 @@ final class Warden {
 
     func start() {
         let s = store.data(forKey: "warden").flatMap { try? JSONDecoder().decode(Saved.self, from: $0) } ?? Saved()
-        goals = s.goals; paletteID = s.palette; night = s.night
+        goals = s.goals; paletteID = s.brick == nil && s.palette == "moss" ? "brick" : s.palette; night = s.night
         apps = s.apps; day = s.day; reason = s.reason; breaks = s.breaks; used = s.used ?? 0
         avoids = s.avoids ?? ""; history = s.history ?? []; log = s.log ?? []; met = s.met ?? false
         if apps.isEmpty { step = .setup; say("New here? Pick who I’m locking up."); return }
@@ -104,7 +106,7 @@ final class Warden {
     }
 
     func save() {
-        let s = Saved(apps: apps, tasks: tasks, day: day, openID: step == .open ? openID : nil, end: end, reason: reason, breaks: breaks, goals: goals, palette: paletteID, night: night, used: used, met: met, avoids: avoids, history: history, log: log)
+        let s = Saved(apps: apps, tasks: tasks, day: day, openID: step == .open ? openID : nil, end: end, reason: reason, breaks: breaks, goals: goals, palette: paletteID, night: night, used: used, brick: true, met: met, avoids: avoids, history: history, log: log)
         store.set(try? JSONEncoder().encode(s), forKey: "warden")
     }
     /// Saves, and makes the phone's real locks match.
