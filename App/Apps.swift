@@ -48,6 +48,7 @@ extension FamilyActivitySelection {
 /// The real icon, drawn by iOS for real picks. Our app never sees the picture itself.
 struct AppIcon: View {
     let app: GuardedApp, side: CGFloat
+    var square = false
     var body: some View {
         Group {
             switch app.kind {
@@ -58,7 +59,7 @@ struct AppIcon: View {
             }
         }
         .frame(width: side, height: side)
-        .clipShape(RoundedRectangle(cornerRadius: side * 0.23, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: square ? 0 : side * 0.23, style: .continuous))
         .accessibilityHidden(true)
     }
 }

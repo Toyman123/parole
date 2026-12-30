@@ -74,6 +74,8 @@ final class Warden {
     var left: [Todo] { tasks.filter { !$0.done } }
     var openApp: GuardedApp? { apps.first { $0.id == openID } }
     var selectedApp: GuardedApp? { apps.first { $0.id == selected } }
+    /// Is the text box for asking to get an app out?
+    var asking: Bool { selected != nil && proving == nil && intro == nil && step != .plan && !timing && !adding }
     var placeholder: String {
         if proving != nil { return "I finished..." }
         if intro == .goals { return "Get an internship" }

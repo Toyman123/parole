@@ -12,8 +12,10 @@ struct Accents: Equatable {
     let wall, mortar, lit, base, floor, plank, glass: UInt32
     let glow: UInt32, glowing, dusk: Double
     let say, sayInk, mine, mineInk: UInt32
-    /// Send button and ticked boxes.
+    /// Main buttons.
     let go, goInk: UInt32
+    /// Lines between tasks.
+    let rule: UInt32
 }
 
 struct Tones: Equatable {
@@ -28,13 +30,13 @@ struct Tones: Equatable {
         case .badge: a?.brass ?? bg; case .metal: a?.brass ?? ink; case .keyhole: a?.line ?? bg
         case .hole: a?.hole ?? bg; case .bar: a?.bar ?? mid; case .edge: a?.edge ?? mid; case .leg: a?.leg ?? ink; case .rim: a?.rim ?? ink; case .bench: a?.shade ?? soft
         case .wood: a?.base ?? mid; case .glass: a?.glass ?? soft; case .dial: a?.rim ?? bg
-        case .ground: a?.plank ?? bg; case .say: a?.say ?? ink; case .sayInk: a?.sayInk ?? bg; case .mine: a?.mine ?? card; case .mineInk: a?.mineInk ?? ink; case .go: a?.go ?? ink; case .goInk: a?.goInk ?? card; case .frame: a?.frame ?? ink; case .shine: a == nil ? soft : 0xf3d39a
+        case .ground: a?.plank ?? bg; case .say: a?.say ?? ink; case .sayInk: a?.sayInk ?? bg; case .mine: a?.mine ?? card; case .mineInk: a?.mineInk ?? ink; case .go: a?.go ?? ink; case .goInk: a?.goInk ?? card; case .frame: a?.frame ?? ink; case .sun: a == nil ? soft : 0xffe3a3; case .capSun: a == nil ? mid : 0x7fb3a6; case .rule: a?.rule ?? field; case .floorTone: a?.floor ?? card
         }
     }
 }
 enum Tone: CaseIterable {
     case ink, mid, soft, bg, card, field, quiet
-    case line, shadow, cap, face, shade, cheek, badge, metal, keyhole, hole, bar, edge, leg, rim, bench, wood, glass, dial, ground, say, sayInk, mine, mineInk, go, goInk, frame, shine
+    case line, shadow, cap, face, shade, cheek, badge, metal, keyhole, hole, bar, edge, leg, rim, bench, wood, glass, dial, ground, say, sayInk, mine, mineInk, go, goInk, frame, sun, capSun, rule, floorTone
 }
 
 struct Palette: Identifiable, Equatable {
@@ -43,17 +45,20 @@ struct Palette: Identifiable, Equatable {
 
     static let all: [Palette] = [
         // The guardroom on troy-goetz.vercel.app: brick, brass and evening sun. At night, one lamp.
+        // The guard himself is the same pixels and colors as there, day and night.
         .init(id: "brick", name: "Brick",
-              day: .init(ink: 0x24150c, mid: 0x6d432a, soft: 0xa8703c, bg: 0xca9c68, card: 0xfbf3e1, field: 0xf0e3c6, quiet: 0x664d39,
-                         accents: .init(line: 0x24150c, frame: 0x24150c, brass: 0xe9b84f, cap: 0x2f625e, face: 0xf3d39a, shade: 0xb27a43, cheek: 0xcf7d4b,
-                                        hole: 0x38210f, bar: 0x8c5c35, edge: 0xc08d57, leg: 0xb98650, rim: 0xfbf0d8,
-                                        wall: 0xc09260, mortar: 0xb38654, lit: 0xc89b69, base: 0x6d432a, floor: 0x54331f, plank: 0x452817, glass: 0xffdc90,
-                                        glow: 0xffcf7c, glowing: 0.5, dusk: 0.16, say: 0xfbf3e1, sayInk: 0x24150c, mine: 0x2f625e, mineInk: 0xfbf3e1, go: 0x2f625e, goInk: 0xfbf3e1)),
+              day: .init(ink: 0x24150c, mid: 0x6d432a, soft: 0xa8703c, bg: 0xca9c68, card: 0xf7eeda, field: 0xfbf5e6, quiet: 0x664d39,
+                         accents: .init(line: 0x24150c, frame: 0x24150c, brass: 0xe5b455, cap: 0x2f625e, face: 0xdcb071, shade: 0xa8703c, cheek: 0xcf7d4b,
+                                        hole: 0x38210f, bar: 0x8c5c35, edge: 0xb98650, leg: 0x24150c, rim: 0xfbf0d8,
+                                        wall: 0xb08050, mortar: 0x9a6b3f, lit: 0xbd8d5a, base: 0x6d432a, floor: 0x54331f, plank: 0x452817, glass: 0xffdc90,
+                                        glow: 0xffc468, glowing: 0.42, dusk: 0.34, say: 0xfbf5e6, sayInk: 0x2b1a10, mine: 0xf7eeda, mineInk: 0x1d3f8f, go: 0x2b1a10, goInk: 0xf7eeda,
+                                        rule: 0xcdb98f)),
               night: .init(ink: 0xf6dfb4, mid: 0xb3834f, soft: 0x4a2f1c, bg: 0x2b1a10, card: 0x2a1b13, field: 0x3d2a20, quiet: 0xcbb08c,
-                         accents: .init(line: 0x0e0704, frame: 0x654227, brass: 0xe9b84f, cap: 0x35706b, face: 0xd3a462, shade: 0x94622f, cheek: 0xc26f40,
+                         accents: .init(line: 0x24150c, frame: 0x654227, brass: 0xe5b455, cap: 0x2f625e, face: 0xdcb071, shade: 0xa8703c, cheek: 0xcf7d4b,
                                         hole: 0x120a05, bar: 0x6b4526, edge: 0x916238, leg: 0x916238, rim: 0xf0dcb4,
                                         wall: 0x2b1a10, mortar: 0x22140b, lit: 0x372315, base: 0x3a2417, floor: 0x1a0f08, plank: 0x120a05, glass: 0x5d7f8c,
-                                        glow: 0xffa640, glowing: 0.42, dusk: 0.5, say: 0xf6e6c6, sayInk: 0x24150c, mine: 0x2f625e, mineInk: 0xf6e6c6, go: 0x7fc4b8, goInk: 0x0e0704))),
+                                        glow: 0xffa640, glowing: 0.42, dusk: 0.5, say: 0xf6e6c6, sayInk: 0x24150c, mine: 0xf6e6c6, mineInk: 0x1d3f8f, go: 0xf6dfb4, goInk: 0x24150c,
+                                        rule: 0x5a4030))),
         .init(id: "moss", name: "Moss",
               day: .init(ink: 0x1b2114, mid: 0x5c6b3d, soft: 0x9aaa66, bg: 0xc3cf8d, card: 0xf8faf0, field: 0xe8edd6, quiet: 0x59614b),
               night: .init(ink: 0xd9efb2, mid: 0x7f9a58, soft: 0x2b3820, bg: 0x0c100a, card: 0x181d14, field: 0x262d20, quiet: 0xa9b596)),

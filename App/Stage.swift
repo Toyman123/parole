@@ -196,7 +196,7 @@ extension Stage {
         r(3, FL-15, 19, 3, .frame); r(5, FL-12, 2, 12, .frame); r(18, FL-12, 2, 12, .frame)
         r(7, FL-21, 6, 6, .line); if r.t.accents != nil { r(8, FL-20, 4, 4, .cap); r(4, FL-14, 17, 1, .shade) }; r(13, FL-20, 2, 1, .line); r(14, FL-19, 1, 2, .line); r(13, FL-17, 2, 1, .line)
         let s = still ? 0 : Double(Int(t*2) % 2); r(8+s, FL-25, 1, 2, .mid); r(11-s, FL-27, 1, 2, .mid)
-        r(0, FL, W, 2, .line)
+        r(0, FL, W, r.t.accents == nil ? 2 : 1, .line)
         if r.t.accents == nil { for i in 0...Int(W/14) { r(Double(i*14 + (i%2)*3), FL+4+Double((i%2)*2), 6, 1, .mid) } }
         if sitting {
             let hy = FL-41
@@ -221,24 +221,27 @@ extension Stage {
         for (n, y) in stride(from: FL+5, to: H, by: 5).enumerated() { p(0, y, W, 1, a.plank); for x in stride(from: 20 + Double(n)*17, to: W, by: 52) { p(x, y-4, 1, 4, a.plank) } }
         let all = Path(CGRect(x: 0, y: -above*s, width: W*s, height: (above+H)*s)), spot = CGPoint(x: W/2*s, y: (FL-26)*s)
         r.c.fill(all, with: .radialGradient(Gradient(colors: [.black.opacity(0), .black.opacity(0), Color(hex: a.line).opacity(a.dusk)]), center: spot, startRadius: 0, endRadius: W*1.05*s))
-        // Behind the clock and buttons the bricks fade out, so the text there stays easy to read.
-        if above > 0 { r.c.fill(Path(CGRect(x: 0, y: -above*s, width: W*s, height: above*s)), with: .linearGradient(Gradient(colors: [Color(hex: r.t.bg), Color(hex: r.t.bg).opacity(0.75), Color(hex: r.t.bg).opacity(0)]), startPoint: CGPoint(x: 0, y: -above*s), endPoint: .zero)) }
+        // Behind the clock and buttons the bricks fade out, so the text there stays easy to read. The fade ends below the cells.
+        let light = Color(hex: r.t.bg), end = Double(CH + 24)
+        p2(-above, 0, .color(light.opacity(0.92))); p2(0, end, .linearGradient(Gradient(colors: [light.opacity(0.92), light.opacity(0)]), startPoint: .zero, endPoint: CGPoint(x: 0, y: end*s)))
+        func p2(_ from: Double, _ to: Double, _ how: GraphicsContext.Shading) { if to > from { r.c.fill(Path(CGRect(x: 0, y: from*s, width: W*s, height: (to-from)*s)), with: how) } }
         r.c.fill(all, with: .radialGradient(Gradient(colors: [Color(hex: a.glow).opacity(a.glowing), Color(hex: a.glow).opacity(0)]), center: spot, startRadius: 0, endRadius: 62*s))
     }
 
     private func drawGuard(_ r: Pen, _ t: Double, _ now: Date) {
-        let FL = Double(FL), st = sitting, w = walking, m = mood, d = Double(dir)
+        // With the website's floor he stands two pixels lower, exactly as he does there.
+        let site = r.t.accents != nil, FL = Double(FL) + (site ? 2 : 0), st = sitting, w = walking, m = mood, d = Double(dir)
         let f = w && !still ? Double(Int(t * (fast ? 11 : 7)) % 2) : 0
         let shake = m == .no && now < shakeUntil && !still ? (Int(t*14) % 2 == 0 ? -1.0 : 1.0) : 0
         let B = st && !still && sin(t*2) > 0.2 ? 1.0 : 0
         let X = gx.rounded() - 17 + shake, Y = FL - 42 - hop.rounded() - f - (st ? 4 : 0)
-        if r.t.accents != nil { r(X-2, FL+2, 40, 2, .shadow) }
+        if site { r(X-2, FL-1, 40, 2, .shadow) }
         if st { r(X-1, FL-9, 36, 3, .mid); r(X+1, FL-6, 3, 6, .mid); r(X+30, FL-6, 3, 6, .mid) }
         r(X+2, Y+10+B, 30, 27-B, .line); r(X, Y+13+B, 34, 21-B, .line); r(X+4, Y+12+B, 26, 23-B, .face); r(X+2, Y+15+B, 30, 17-B, .face)
-        r(d > 0 ? X+2 : X+30, Y+16+B, 2, 15-B, .shade); r(X+5, Y+33, 24, 2, .shade)
-        if r.t.accents != nil { r(X+4, Y+12+B, 26, 1, .shine) }
+        r(site || d < 0 ? X+30 : X+2, Y+16+B, 2, 15-B, .shade); r(X+5, Y+33, 24, 2, .shade)
+        if site { r(X+2, Y+15+B, 1, 17-B, .sun); r(X+4, Y+12+B, 1, 3, .sun) }
         if st { r(X+15, Y+7+B, 2, 3, .line); r(X+18, Y+8+B, 2, 2, .line) }
-        else { r(X+7, Y+1, 20, 9, .line); r(X+9, Y, 16, 2, .line); r(X+9, Y+2, 16, 5, .cap); r(X+15, Y+2, 4, 4, .badge); r(X+16, Y+3, 2, 2, .line); r(X + 3*d, Y+9, 34, 3, .line) }
+        else { r(X+7, Y+1, 20, 9, .line); r(X+9, Y, 16, 2, .line); r(X+9, Y+2, 16, 5, .cap); if site { r(X+9, Y+2, 1, 5, .capSun) }; r(X+15, Y+2, 4, 4, .badge); r(X+16, Y+3, 2, 2, .line); r(X + 3*d, Y+9, 34, 3, .line) }
         r(X+5, Y+27, 3, 2, .cheek); r(X+26, Y+27, 3, 2, .cheek)
 
         let eyes = [X+9, X+20], blink = m != .no && m != .think && !still && t.truncatingRemainder(dividingBy: 4.7) < 0.13
@@ -278,6 +281,7 @@ extension Stage {
     }
 
     func drawCell(_ r: Pen, _ t: Double, _ cell: Cell, now: Date) {
+        if r.t.accents != nil { return siteCell(r, t, cell, now: now) }
         let CW = Double(CW), CH = Double(CH), ih = CH - 6, q = now < cell.shake && !still && Int(t*24) % 2 == 1 ? 1.0 : 0
         r(0, 2, CW, CH-2, .frame); r(2, 4, CW-4, ih, .hole)
         let bh = ((ih-3)*(1-cell.bar)).rounded() + 3
@@ -292,6 +296,25 @@ extension Stage {
             if cell.locked { let m = CW/2; r(m-4, 8, 8, 7, .line); r(m-3, 5, 6, 3, .line); r(m-1, 6, 2, 2, .hole)
                 if r.t.accents == nil { r(m-1, 10, 2, 3, .bg) } else { r(m-3, 9, 6, 5, .metal); r(m-1, 10, 2, 3, .line) } }
         }
+    }
+    /// The cell from the website: a bench at the back, a bar every six pixels, one crossbar and a brass lock.
+    private func siteCell(_ r: Pen, _ t: Double, _ cell: Cell, now: Date) {
+        let CW = Double(CW), CH = Double(CH), m = (CW/2).rounded(), q = now < cell.shake && !still && Int(t*24) % 2 == 1 ? 1.0 : 0
+        r(0, 0, CW, CH, .frame); r(2, 2, CW-4, CH-4, .hole); r(2, CH-6, CW-4, 4, .wood)
+        if cell.out { r(m-8, CH-10, 16, 2, .bench); r(m-7, CH-8, 2, 4, .bench); r(m+5, CH-8, 2, 4, .bench) }
+        let len = ((CH-6)*(1-cell.bar)).rounded() + 2, n = Int((CW-6)/5), gap = (CW-4-Double(n)*2)/Double(n+1)
+        for b in 0..<n { let x = 2 + gap + Double(b)*(gap+2); r(x+q, 2, 2, len, .bar); r(x+q, 2, 1, len, .edge) }
+        if !cell.out { legs(r, x: m, y: CH-3, step: false, t, tone: .leg) }
+        guard cell.bar < 0.5 else { return }
+        let y = 8.0
+        if mini { if cell.locked { r(m-3+q, 1, 6, 5, .line); r(m-2+q, 2, 4, 3, .metal); r(m-1+q, 3, 2, 1, .line) }; return }
+        r(2, y+5, CW-4, 2, .bar); r(2, y+5, CW-4, 1, .edge)
+        if cell.locked { r(m-4+q, y+3, 8, 7, .line); r(m-3+q, y+4, 6, 5, .metal); r(m-3+q, y, 6, 3, .line); r(m-1+q, y+1, 2, 2, .hole); r(m-1+q, y+5, 2, 3, .line) }
+    }
+    /// The floor going on under the paper list.
+    func drawFloor(_ r: Pen, height: Double) {
+        let W = Double(W); r(0, 0, W, height, .floorTone)
+        for (n, y) in stride(from: -3.0, to: height, by: 5).enumerated() { r(0, y, W, 1, .shadow); for x in stride(from: 20 + Double(n*17 % 52), to: W, by: 52) { r(x, y+1, 1, 4, .shadow) } }
     }
     /// Every app gets the same little legs.
     func legs(_ r: Pen, x: Double, y: Double, step: Bool, _ t: Double, tone: Tone = .line) {

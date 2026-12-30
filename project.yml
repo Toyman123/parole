@@ -28,7 +28,7 @@ targetTemplates:
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         UILaunchScreen: {}
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
-        UIAppFonts: [onest-500.ttf, onest-700.ttf]
+        UIAppFonts: [onest-500.ttf, onest-700.ttf, courier-prime-700.ttf, reenie-beanie.ttf]
         GuardServerHost: $(GUARD_SERVER_HOST)
         ITSAppUsesNonExemptEncryption: false
   Extension:
