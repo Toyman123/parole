@@ -80,10 +80,10 @@ struct MiniGuard: View {
     var body: some View {
         Canvas { c, size in
             let r = Pen(c: c, s: size.width / 40, t: t)
-            r(5, 10, 30, 27, .ink); r(3, 13, 34, 24, .ink); r(7, 12, 26, 23, .soft); r(5, 15, 30, 22, .soft)
-            r(10, 1, 20, 9, .ink); r(12, 0, 16, 2, .ink); r(12, 2, 16, 5, .mid); r(18, 2, 4, 4, .bg); r(19, 3, 2, 2, .ink); r(6, 9, 34, 3, .ink)
-            for e in [12.0, 23.0] { r(e-1, 17, 7, 2, .ink); r(e+1, 20, 4, 4, .ink) }
-            r(17, 28, 6, 1, .ink); r(8, 27, 3, 2, .mid); r(29, 27, 3, 2, .mid)
+            r(5, 10, 30, 27, .line); r(3, 13, 34, 24, .line); r(7, 12, 26, 23, .face); r(5, 15, 30, 22, .face)
+            r(10, 1, 20, 9, .line); r(12, 0, 16, 2, .line); r(12, 2, 16, 5, .cap); r(18, 2, 4, 4, .badge); r(19, 3, 2, 2, .line); r(6, 9, 34, 3, .line)
+            for e in [12.0, 23.0] { r(e-1, 17, 7, 2, .line); r(e+1, 20, 4, 4, .line) }
+            r(17, 28, 6, 1, .line); r(8, 27, 3, 2, .cheek); r(29, 27, 3, 2, .cheek)
         }.accessibilityHidden(true)
     }
 }

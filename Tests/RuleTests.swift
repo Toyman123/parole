@@ -62,6 +62,9 @@ final class RuleTests: XCTestCase {
             XCTAssertGreaterThan(con(t.ink, t.bg), 7, "\(p.id) \(n) ink/bg"); XCTAssertGreaterThan(con(t.ink, t.card), 7, "\(p.id) \(n) ink/card")
             XCTAssertGreaterThan(con(t.quiet, t.card), 4.5, "\(p.id) \(n) quiet/card"); XCTAssertGreaterThan(con(t.quiet, t.field), 4.5, "\(p.id) \(n) quiet/field")
             XCTAssertGreaterThan(con(t.mid, t.bg), 2.5, "\(p.id) \(n) mid/bg")
+            guard let a = t.accents else { continue }
+            XCTAssertGreaterThan(con(t.ink, a.wall), 4.5, "\(p.id) \(n) ink/wall"); XCTAssertGreaterThan(con(a.sayInk, a.say), 7, "\(p.id) \(n) speech")
+            XCTAssertGreaterThan(con(a.mineInk, a.mine), 4.5, "\(p.id) \(n) their words"); XCTAssertGreaterThan(con(a.goInk, a.go), 4.5, "\(p.id) \(n) send button"); XCTAssertGreaterThan(con(a.rim, a.line), 7, "\(p.id) \(n) app name"); XCTAssertGreaterThan(con(a.line, a.brass), 7, "\(p.id) \(n) chosen app name")
         } }
     }
     func testDayStartsAtFour() {

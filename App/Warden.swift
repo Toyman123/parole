@@ -8,7 +8,7 @@ import SwiftUI
 final class Warden {
     enum Step: String, Codable { case setup, plan, idle, open }
     struct Saved: Codable {
-        var apps: [GuardedApp] = [], tasks: [Todo] = [], day = "", openID: String?, end: Date?, reason = "", breaks = 0, goals = "", palette = "moss", night = false
+        var apps: [GuardedApp] = [], tasks: [Todo] = [], day = "", openID: String?, end: Date?, reason = "", breaks = 0, goals = "", palette = "brick", night = false
         var used: Int?
         var met: Bool?, avoids: String?, history: [DayRecord]?, log: [DayRecord.Opened]?
     }
@@ -37,7 +37,7 @@ final class Warden {
     private(set) var intro: Intro?
     private(set) var leftover: [Todo] = []
     private var log: [DayRecord.Opened] = []
-    var paletteID = "moss" { didSet { save() } }
+    var paletteID = "brick" { didSet { save() } }
     var night = false { didSet { save() } }
     var draft = ""
     var focusAsked = 0          // bumped when the text box should take focus

@@ -10,6 +10,7 @@ final class Stage {
     var W = 130
     var H = 200
     var S: CGFloat = 3
+    var height: CGFloat = 0
     var CH = 51
     var CW = 24
     var mini = false
@@ -45,6 +46,7 @@ final class Stage {
 
     func resize(_ size: CGSize, smallest: CGFloat, scale: CGFloat, count n: Int) {
         guard size.width > 0, size.height > 0 else { return }
+        height = size.height
         S = max(1, (size.width * scale / 130).rounded()) / scale
         W = Int((size.width / S).rounded(.up)); H = Int((size.height / S).rounded(.up)); count = n
         // More than five apps: cut one off at the edge so it's clear the row scrolls.
@@ -162,39 +164,66 @@ struct Pen {
     }
     func key(_ x0: Double, _ y0: Double, flat: Bool = false) {
         let x = x0.rounded(), y = y0.rounded(), r = self
-        if flat { r(x-6, y-3, 6, 6, .ink); r(x-4, y-1, 2, 2, .bg); r(x, y-1, 8, 2, .ink); r(x+4, y+1, 2, 2, .ink); r(x+7, y+1, 1, 2, .ink) }
-        else { r(x-3, y-6, 6, 6, .ink); r(x-1, y-4, 2, 2, .bg); r(x-1, y, 2, 8, .ink); r(x+1, y+4, 2, 1, .ink); r(x+1, y+6, 2, 2, .ink) }
+        if self.t.accents != nil {
+            if flat { r(x-7, y-4, 8, 8, .line); r(x-1, y-2, 10, 4, .line); r(x+3, y, 6, 4, .line); r(x-6, y-3, 6, 6, .metal); r(x-4, y-1, 2, 2, .line); r(x, y-1, 8, 2, .metal); r(x+4, y+1, 1, 2, .metal); r(x+7, y+1, 1, 2, .metal) }
+            else { r(x-4, y-7, 8, 8, .line); r(x-2, y+1, 4, 9, .line); r(x+1, y+3, 3, 3, .line); r(x+1, y+6, 3, 3, .line); r(x-3, y-6, 6, 6, .metal); r(x-1, y-4, 2, 2, .line); r(x-1, y, 2, 9, .metal); r(x+1, y+4, 2, 1, .metal); r(x+1, y+7, 2, 1, .metal) }
+            return
+        }
+        if flat { r(x-6, y-3, 6, 6, .line); r(x-4, y-1, 2, 2, .bg); r(x, y-1, 8, 2, .line); r(x+4, y+1, 2, 2, .line); r(x+7, y+1, 1, 2, .line) }
+        else { r(x-3, y-6, 6, 6, .line); r(x-1, y-4, 2, 2, .bg); r(x-1, y, 2, 8, .line); r(x+1, y+4, 2, 1, .line); r(x+1, y+6, 2, 2, .line) }
     }
 }
 
 extension Stage {
     func drawRoom(_ r: Pen, _ t: Double, night: Bool, now: Date) {
         let W = Double(W), FL = Double(FL), top = Double(CH + 13), room = FL - top
-        for (x, y) in [(0.05, 0.14), (0.80, 0.10), (0.90, 0.34), (0.03, 0.60), (0.74, 0.52)] where room > 70 {
+        if r.t.accents != nil { drawWall(r) }
+        else { for (x, y) in [(0.05, 0.14), (0.80, 0.10), (0.90, 0.34), (0.03, 0.60), (0.74, 0.52)] where room > 70 {
             r(x*W, top + y*(room-44), 8, 1, .soft); r(x*W+4, top + y*(room-44)+3, 8, 1, .soft)
-        }
+        } }
         if clockY > 0 {
             let c = (W/2).rounded(), y = Double(clockY), n = Calendar.current.dateComponents([.hour, .minute], from: now)
             let mi = Double(n.minute ?? 0)/60 * 2 * .pi, h = (Double((n.hour ?? 0) % 12) + Double(n.minute ?? 0)/60)/12 * 2 * .pi
-            r(c-6, y-8, 13, 17, .ink); r(c-8, y-6, 17, 13, .ink); r(c-5, y-6, 11, 13, .bg); r(c-6, y-5, 13, 11, .bg)
+            r(c-6, y-8, 13, 17, .line); r(c-8, y-6, 17, 13, .line); r(c-5, y-6, 11, 13, .dial); r(c-6, y-5, 13, 11, .dial)
             for (a, b) in [(0.0, -5.0), (0, 5), (-5, 0), (5, 0)] { r(c+a, y+b, 1, 1, .mid) }
             for k in 0..<6 { r(c + sin(mi)*Double(k), y - cos(mi)*Double(k), 1, 1, .mid) }
-            for k in 0..<4 { r(c + sin(h)*Double(k), y - cos(h)*Double(k), 2, 2, .ink) }
+            for k in 0..<4 { r(c + sin(h)*Double(k), y - cos(h)*Double(k), 2, 2, .line) }
         }
         let dx = W - 22
-        r(dx, FL-42, 20, 42, .ink)
-        if doorOpen { r(dx+3, FL-39, 14, 39, night ? .bg : .ink); r(dx+3, FL-39, 4, 39, .mid); r(dx+4, FL-20, 2, 2, .bg) }
-        else { r(dx+3, FL-39, 14, 39, .mid); r(dx+5, FL-35, 10, 8, .ink); r(dx+6, FL-34, 8, 6, .soft); r(dx+13, FL-19, 2, 3, .ink) }
-        r(3, FL-15, 19, 3, .ink); r(5, FL-12, 2, 12, .ink); r(18, FL-12, 2, 12, .ink)
-        r(7, FL-21, 6, 6, .ink); r(13, FL-20, 2, 1, .ink); r(14, FL-19, 1, 2, .ink); r(13, FL-17, 2, 1, .ink)
+        r(dx, FL-42, 20, 42, .frame)
+        if doorOpen { r(dx+3, FL-39, 14, 39, night && r.t.accents == nil ? .bg : .line); r(dx+3, FL-39, 4, 39, .wood); r(dx+4, FL-20, 2, 2, .bg) }
+        else { r(dx+3, FL-39, 14, 39, .wood); r(dx+5, FL-35, 10, 8, .line); r(dx+6, FL-34, 8, 6, .glass); r(dx+13, FL-19, 2, 3, r.t.accents == nil ? .line : .metal) }
+        r(3, FL-15, 19, 3, .frame); r(5, FL-12, 2, 12, .frame); r(18, FL-12, 2, 12, .frame)
+        r(7, FL-21, 6, 6, .line); if r.t.accents != nil { r(8, FL-20, 4, 4, .cap); r(4, FL-14, 17, 1, .shade) }; r(13, FL-20, 2, 1, .line); r(14, FL-19, 1, 2, .line); r(13, FL-17, 2, 1, .line)
         let s = still ? 0 : Double(Int(t*2) % 2); r(8+s, FL-25, 1, 2, .mid); r(11-s, FL-27, 1, 2, .mid)
-        r(0, FL, W, 2, .ink)
-        for i in 0...Int(W/14) { r(Double(i*14 + (i%2)*3), FL+4+Double((i%2)*2), 6, 1, .mid) }
+        r(0, FL, W, 2, .line)
+        if r.t.accents == nil { for i in 0...Int(W/14) { r(Double(i*14 + (i%2)*3), FL+4+Double((i%2)*2), 6, 1, .mid) } }
         if sitting {
             let hy = FL-41
-            r(11, hy-2, 2, 3, .mid); r(4, hy, 16, 8, .ink); r(6, hy+1, 12, 4, .mid); r(10, hy+1, 3, 3, .bg); r(2, hy+7, 20, 2, .ink); r(26, hy-2, 3, 2, .mid); r.key(28, hy+6)
+            r(11, hy-2, 2, 3, .mid); r(4, hy, 16, 8, .line); r(6, hy+1, 12, 4, .cap); r(10, hy+1, 3, 3, .badge); r(2, hy+7, 20, 2, .line); r(26, hy-2, 3, 2, .mid); r.key(28, hy+6)
         }
         drawGuard(r, t, now)
+    }
+
+    /// Bricks, a wooden panel, floorboards, and a pool of light where he stands. `above` is how far the wall goes on over the room, behind the buttons.
+    func drawWall(_ r: Pen, above: Double = 0) {
+        guard let a = r.t.accents else { return }
+        let W = Double(W), FL = Double(FL), H = Double(H), s = r.s
+        func p(_ x: Double, _ y: Double, _ w: Double, _ h: Double, _ hex: UInt32) { r.c.fill(Path(CGRect(x: x*s, y: y*s, width: w*s, height: h*s)), with: .color(Color(hex: hex)), style: FillStyle(antialiased: false)) }
+        p(0, -above, W, above+FL, a.wall)
+        for n in -Int((above/8).rounded(.up))..<max(0, Int(((FL-12)/8).rounded(.up))) {
+            let y = Double(n)*8
+            p(0, y+7, W, 1, a.mortar)
+            for (k, x) in stride(from: n % 2 == 0 ? -9.0 : 0, to: W, by: 18).enumerated() { p(x, y, 1, 7, a.mortar); if (k*7 + abs(n)*13) % 5 == 0 { p(x+1, y, 17, 1, a.lit) } }
+        }
+        p(0, FL-12, W, 12, a.base); p(0, FL-13, W, 1, a.line); p(0, FL-11, W, 1, a.shade)
+        p(0, FL, W, H-FL, a.floor)
+        for (n, y) in stride(from: FL+5, to: H, by: 5).enumerated() { p(0, y, W, 1, a.plank); for x in stride(from: 20 + Double(n)*17, to: W, by: 52) { p(x, y-4, 1, 4, a.plank) } }
+        let all = Path(CGRect(x: 0, y: -above*s, width: W*s, height: (above+H)*s)), spot = CGPoint(x: W/2*s, y: (FL-26)*s)
+        // Behind the clock and buttons the bricks fade out, so the text there stays easy to read.
+        if above > 0 { r.c.fill(Path(CGRect(x: 0, y: -above*s, width: W*s, height: above*s)), with: .linearGradient(Gradient(colors: [Color(hex: r.t.bg), Color(hex: r.t.bg).opacity(0.75), Color(hex: r.t.bg).opacity(0)]), startPoint: CGPoint(x: 0, y: -above*s), endPoint: .zero)) }
+        r.c.fill(all, with: .radialGradient(Gradient(colors: [.black.opacity(0), .black.opacity(0), Color(hex: a.line).opacity(a.dusk)]), center: spot, startRadius: 0, endRadius: W*1.05*s))
+        r.c.fill(all, with: .radialGradient(Gradient(colors: [Color(hex: a.glow).opacity(a.glowing), Color(hex: a.glow).opacity(0)]), center: spot, startRadius: 0, endRadius: 62*s))
     }
 
     private func drawGuard(_ r: Pen, _ t: Double, _ now: Date) {
@@ -203,66 +232,68 @@ extension Stage {
         let shake = m == .no && now < shakeUntil && !still ? (Int(t*14) % 2 == 0 ? -1.0 : 1.0) : 0
         let B = st && !still && sin(t*2) > 0.2 ? 1.0 : 0
         let X = gx.rounded() - 17 + shake, Y = FL - 42 - hop.rounded() - f - (st ? 4 : 0)
+        if r.t.accents != nil { r(X-2, FL+2, 40, 2, .shadow) }
         if st { r(X-1, FL-9, 36, 3, .mid); r(X+1, FL-6, 3, 6, .mid); r(X+30, FL-6, 3, 6, .mid) }
-        r(X+2, Y+10+B, 30, 27-B, .ink); r(X, Y+13+B, 34, 21-B, .ink); r(X+4, Y+12+B, 26, 23-B, .soft); r(X+2, Y+15+B, 30, 17-B, .soft)
-        r(d > 0 ? X+2 : X+30, Y+16+B, 2, 15-B, .mid); r(X+5, Y+33, 24, 2, .mid)
-        if st { r(X+15, Y+7+B, 2, 3, .ink); r(X+18, Y+8+B, 2, 2, .ink) }
-        else { r(X+7, Y+1, 20, 9, .ink); r(X+9, Y, 16, 2, .ink); r(X+9, Y+2, 16, 5, .mid); r(X+15, Y+2, 4, 4, .bg); r(X+16, Y+3, 2, 2, .ink); r(X + 3*d, Y+9, 34, 3, .ink) }
-        r(X+5, Y+27, 3, 2, .mid); r(X+26, Y+27, 3, 2, .mid)
+        r(X+2, Y+10+B, 30, 27-B, .line); r(X, Y+13+B, 34, 21-B, .line); r(X+4, Y+12+B, 26, 23-B, .face); r(X+2, Y+15+B, 30, 17-B, .face)
+        r(d > 0 ? X+2 : X+30, Y+16+B, 2, 15-B, .shade); r(X+5, Y+33, 24, 2, .shade)
+        if st { r(X+15, Y+7+B, 2, 3, .line); r(X+18, Y+8+B, 2, 2, .line) }
+        else { r(X+7, Y+1, 20, 9, .line); r(X+9, Y, 16, 2, .line); r(X+9, Y+2, 16, 5, .cap); r(X+15, Y+2, 4, 4, .badge); r(X+16, Y+3, 2, 2, .line); r(X + 3*d, Y+9, 34, 3, .line) }
+        r(X+5, Y+27, 3, 2, .cheek); r(X+26, Y+27, 3, 2, .cheek)
 
         let eyes = [X+9, X+20], blink = m != .no && m != .think && !still && t.truncatingRemainder(dividingBy: 4.7) < 0.13
-        if st { for e in eyes { r(e, Y+20+B, 1, 1, .ink); r(e+1, Y+21+B, 3, 1, .ink); r(e+4, Y+20+B, 1, 1, .ink) } }
-        else if m == .yes { for e in eyes { r(e, Y+21, 1, 2, .ink); r(e+1, Y+20, 3, 1, .ink); r(e+4, Y+21, 1, 2, .ink) } }
+        if st { for e in eyes { r(e, Y+20+B, 1, 1, .line); r(e+1, Y+21+B, 3, 1, .line); r(e+4, Y+20+B, 1, 1, .line) } }
+        else if m == .yes { for e in eyes { r(e, Y+21, 1, 2, .line); r(e+1, Y+20, 3, 1, .line); r(e+4, Y+21, 1, 2, .line) } }
         else {
             let l = w ? d*2 : look.rounded()
             for (i, e) in eyes.enumerated() {
-                if blink { r(e, Y+21, 5, 1, .ink); continue }
+                if blink { r(e, Y+21, 5, 1, .line); continue }
                 let by = Y + (m == .ask || m == .think ? 15 : 17)
-                if m == .no { r(e-1 + (i == 0 ? 4 : 0), by+1, 3, 2, .ink); r(e-1 + (i == 0 ? 0 : 2), by, 5, 2, .ink) }
-                else { r(e-1, by - (m == .ask && i == 1 ? 1 : 0), 7, 2, .ink) }
+                if m == .no { r(e-1 + (i == 0 ? 4 : 0), by+1, 3, 2, .line); r(e-1 + (i == 0 ? 0 : 2), by, 5, 2, .line) }
+                else { r(e-1, by - (m == .ask && i == 1 ? 1 : 0), 7, 2, .line) }
                 let h: Double = m == .no ? 3 : m == .ask ? 5 : 4
-                r(e + l*0.8 + 0.5, m == .think ? Y+18 : Y+24-h, 4, h, .ink)
+                r(e + l*0.8 + 0.5, m == .think ? Y+18 : Y+24-h, 4, h, .line)
             }
         }
-        if st { r(X+15, Y+27+B, 3, 2+B, .ink) }
+        if st { r(X+15, Y+27+B, 3, 2+B, .line) }
         else { switch m {
-            case .yes: r(X+13, Y+26, 2, 1, .ink); r(X+14, Y+27, 6, 1, .ink); r(X+19, Y+26, 2, 1, .ink)
-            case .no: r(X+14, Y+27, 6, 1, .ink); r(X+13, Y+28, 1, 1, .ink); r(X+20, Y+28, 1, 1, .ink)
-            case .think: r(X+16, Y+28, 4, 1, .ink)
-            default: r(X+14, Y+28, 6, 1, .ink) } }
-        if st { let k = still ? 0 : Double(Int(t*1.4) % 2); r(X+8, Y+37, 6, 5+k, .ink); r(X+20, Y+37, 6, 6-k, .ink) }
+            case .yes: r(X+13, Y+26, 2, 1, .line); r(X+14, Y+27, 6, 1, .line); r(X+19, Y+26, 2, 1, .line)
+            case .no: r(X+14, Y+27, 6, 1, .line); r(X+13, Y+28, 1, 1, .line); r(X+20, Y+28, 1, 1, .line)
+            case .think: r(X+16, Y+28, 4, 1, .line)
+            default: r(X+14, Y+28, 6, 1, .line) } }
+        if st { let k = still ? 0 : Double(Int(t*1.4) % 2); r(X+8, Y+37, 6, 5+k, .line); r(X+20, Y+37, 6, 6-k, .line) }
         else {
             let lf = f*3, up = reach ? 5.0 : 0
-            r(X+7+lf, Y+37, 6, FL-Y-37-f, .ink); r(X+21-lf, Y+37, 6, FL-Y-37, .ink)
-            r(X + (d > 0 ? 7+lf : 5+lf), FL-3-f, 8, 3, .ink); r(X + (d > 0 ? 21-lf : 19-lf), FL-3, 8, 3, .ink)
-            r(d > 0 ? X+34 : X-3, Y+22-up, reach ? 6 : 3, 5, .ink)
+            r(X+7+lf, Y+37, 6, FL-Y-37-f, .line); r(X+21-lf, Y+37, 6, FL-Y-37, .line)
+            r(X + (d > 0 ? 7+lf : 5+lf), FL-3-f, 8, 3, .line); r(X + (d > 0 ? 21-lf : 19-lf), FL-3, 8, 3, .line)
+            r(d > 0 ? X+34 : X-3, Y+22-up, reach ? 6 : 3, 5, .line)
             if hasKey { r.key(d > 0 ? X+39 : X-6, Y+26-up) }
         }
         if st && !still { for (o, big) in [(0.0, true), (0.5, false)] {
             let p = (t*0.4 + o).truncatingRemainder(dividingBy: 1), x = X+36+p*9, y = Y+16-p*11
             guard p < 0.9 else { continue }
-            if big { r(x, y, 5, 1, .ink); r(x+3, y+1, 1, 1, .ink); r(x+2, y+2, 1, 1, .ink); r(x+1, y+3, 1, 1, .ink); r(x, y+4, 5, 1, .ink) }
-            else { r(x, y, 3, 1, .ink); r(x+1, y+1, 1, 1, .ink); r(x, y+2, 3, 1, .ink) }
+            if big { r(x, y, 5, 1, .line); r(x+3, y+1, 1, 1, .line); r(x+2, y+2, 1, 1, .line); r(x+1, y+3, 1, 1, .line); r(x, y+4, 5, 1, .line) }
+            else { r(x, y, 3, 1, .line); r(x+1, y+1, 1, 1, .line); r(x, y+2, 3, 1, .line) }
         } }
     }
 
     func drawCell(_ r: Pen, _ t: Double, _ cell: Cell, now: Date) {
         let CW = Double(CW), CH = Double(CH), ih = CH - 6, q = now < cell.shake && !still && Int(t*24) % 2 == 1 ? 1.0 : 0
-        r(0, 2, CW, CH-2, .ink); r(2, 4, CW-4, ih, .bg)
+        r(0, 2, CW, CH-2, .frame); r(2, 4, CW-4, ih, .hole)
         let bh = ((ih-3)*(1-cell.bar)).rounded() + 3
-        if cell.out { r(5, ih-3, CW-10, 3, .soft); r(6, ih, 2, 4, .soft); r(CW-8, ih, 2, 4, .soft) }
-        for b in CW < 24 ? [4, 10, 16] : [4, 9, CW-11, CW-6] { r(b+q, 4, 2, bh, .mid) }
+        if cell.out { r(5, ih-3, CW-10, 3, .bench); r(6, ih, 2, 4, .bench); r(CW-8, ih, 2, 4, .bench) }
+        for b in CW < 24 ? [4, 10, 16] : [4, 9, CW-11, CW-6] { r(b+q, 4, 2, bh, .bar); if r.t.accents != nil { r(b+q, 4, 1, bh, .edge) } }
         if !cell.out {
-            legs(r, x: CW/2, y: CH-3, step: false, t)
-            if cell.bar < 0.1 { r(2+q, CH-12, 3, 2, .ink); r(CW-5+q, CH-12, 3, 2, .ink) }
+            legs(r, x: CW/2, y: CH-3, step: false, t, tone: .leg)
+            if cell.bar < 0.1 { r(2+q, CH-12, 3, 2, .line); r(CW-5+q, CH-12, 3, 2, .line) }
         }
         if cell.bar < 0.5 && !mini {
-            r(2, 10, CW-4, 2, .mid)
-            if cell.locked { let m = CW/2; r(m-4, 8, 8, 7, .ink); r(m-3, 5, 6, 3, .ink); r(m-1, 6, 2, 2, .bg); r(m-1, 10, 2, 3, .bg) }
+            r(2, 10, CW-4, 2, .bar); r(2, 10, CW-4, 1, .edge)
+            if cell.locked { let m = CW/2; r(m-4, 8, 8, 7, .line); r(m-3, 5, 6, 3, .line); r(m-1, 6, 2, 2, .hole)
+                if r.t.accents == nil { r(m-1, 10, 2, 3, .bg) } else { r(m-3, 9, 6, 5, .metal); r(m-1, 10, 2, 3, .line) } }
         }
     }
     /// Every app gets the same little legs.
-    func legs(_ r: Pen, x: Double, y: Double, step: Bool, _ t: Double, tone: Tone = .ink) {
+    func legs(_ r: Pen, x: Double, y: Double, step: Bool, _ t: Double, tone: Tone = .line) {
         let f = step && !still ? Double(Int(t*10) % 2) : 0
         r(x-4+f, y-4, 2, 4, tone); r(x+2-f, y-4, 2, 4-f, tone)
     }

@@ -19,10 +19,10 @@ struct HomeView: View {
         GeometryReader { g in
             let tight = g.size.height < 600
             VStack(spacing: 0) {
-                if !tight { header(t).background { t[.bg].ignoresSafeArea(edges: .top) } }
+                if !tight { header(t).background { wallTop(t).ignoresSafeArea(edges: .top) } }
                 // Reserve room for the timer and three tasks, so the cells don't change size when those appear.
                 StageView(w: w, smallest: g.size.height - (tight ? 0 : 48) - 88 - (tight ? 0 : g.size.height < 700 ? 98 : 140) - 60)
-                    .background { t[.bg].ignoresSafeArea(edges: .top) }
+                    .background { if tight { wallTop(t, room: w.stage.height).ignoresSafeArea(edges: .top) } else { t[.ground] } }
                     .onTapGesture { typing = false }
                 card(t, tight: tight, tall: g.size.height >= 700)
             }
@@ -39,6 +39,12 @@ struct HomeView: View {
         .preferredColorScheme(w.night ? .dark : .light)
         .animation(.easeOut(duration: 0.24), value: w.step == .open)
         .task { await w.patrol() }
+    }
+
+    /// The wall behind the clock and buttons, lined up with the room below.
+    private func wallTop(_ t: Tones, room: CGFloat = 0) -> some View {
+        let st = w.stage
+        return t[.bg].overlay { Canvas { c, size in var c = c; let up = max(0, size.height - room); c.translateBy(x: 0, y: up); st.drawWall(Pen(c: c, s: st.S, t: t), above: Double(up / st.S)) } }.clipped()
     }
 
     private func header(_ t: Tones) -> some View {
@@ -77,7 +83,7 @@ struct HomeView: View {
         }
         .padding(.horizontal, 16).padding(.top, 10).padding(.bottom, 12)
         .background(t[.card], in: UnevenRoundedRectangle(topLeadingRadius: 28, topTrailingRadius: 28, style: .continuous))
-        .background(alignment: .top) { Rectangle().fill(t[.bg]).frame(height: 28) }
+        .background(alignment: .top) { Rectangle().fill(t[.ground]).frame(height: 28) }
     }
 
     private func openRow(_ a: GuardedApp, _ t: Tones) -> some View {
@@ -108,8 +114,8 @@ struct HomeView: View {
                     HStack(spacing: 0) {
                         Button { w.toggle(x.id) } label: {
                             HStack(spacing: 13) {
-                                RoundedRectangle(cornerRadius: 8, style: .continuous).fill(x.done ? t[.ink] : .clear).strokeBorder(x.done ? t[.ink] : t[.quiet], lineWidth: 2).frame(width: 24, height: 24)
-                                    .overlay { if x.done { Image(systemName: "checkmark").font(.system(size: 13, weight: .black)).foregroundStyle(t[.card]).transition(.scale) } }
+                                RoundedRectangle(cornerRadius: 8, style: .continuous).fill(x.done ? t[.go] : .clear).strokeBorder(x.done ? t[.go] : t[.quiet], lineWidth: 2).frame(width: 24, height: 24)
+                                    .overlay { if x.done { Image(systemName: "checkmark").font(.system(size: 13, weight: .black)).foregroundStyle(t[.goInk]).transition(.scale) } }
                                 Text(x.title).font(.onest(17)).strikethrough(x.done).foregroundStyle(x.done ? t[.quiet] : t[.ink]).multilineTextAlignment(.leading).lineLimit(2)
                                 Spacer(minLength: 0)
                                 Text(x.detail).font(.onest(14)).foregroundStyle(x.isLate(.now) ? t[.ink] : t[.quiet]).fixedSize()
@@ -133,7 +139,7 @@ struct HomeView: View {
             TextField("", text: $w.draft, prompt: Text(w.placeholder).foregroundStyle(t[.quiet])).font(.onest(17)).focused($typing).submitLabel(.send).onSubmit(send)
                 .frame(maxHeight: .infinity).accessibilityLabel("Talk to the guard").accessibilityIdentifier("say")
             if w.undoable != nil { Button("Undo") { w.undo() }.font(.onest(15, bold: true)).padding(.horizontal, 12).frame(height: 44).accessibilityIdentifier("undo") }
-            Button(action: send) { Image(systemName: "arrow.up").font(.system(size: 18, weight: .bold)).foregroundStyle(t[.card]).frame(width: 44, height: 44).background(t[.ink], in: .circle) }.buttonStyle(Press()).accessibilityLabel("Send").accessibilityIdentifier("send")
+            Button(action: send) { Image(systemName: "arrow.up").font(.system(size: 18, weight: .bold)).foregroundStyle(t[.goInk]).frame(width: 44, height: 44).background(t[.go], in: .circle) }.buttonStyle(Press()).accessibilityLabel("Send").accessibilityIdentifier("send")
         }
         .padding(.leading, 20).padding(.trailing, 5).frame(height: 54).background(t[.field], in: .capsule)
         .overlay { if typing { Capsule().strokeBorder(t[.ink], lineWidth: 2.5) } }
@@ -208,14 +214,14 @@ struct StageView: View {
             Color.clear
             VStack(alignment: .leading, spacing: 8) {
                 if !w.mine.isEmpty, !small {
-                    Text(w.mine).font(.onest(15)).lineLimit(1).padding(.horizontal, 13).padding(.vertical, 8).background(t[.card], in: .capsule).frame(maxWidth: width * 0.72, alignment: .trailing).frame(width: width - 12, alignment: .trailing)
+                    Text(w.mine).font(.onest(15)).foregroundStyle(t[.mineInk]).lineLimit(1).padding(.horizontal, 13).padding(.vertical, 8).background(t[.mine], in: .capsule).frame(maxWidth: width * 0.72, alignment: .trailing).frame(width: width - 12, alignment: .trailing)
                 }
-                Text(w.line).font(.onest(small ? 15 : 18, bold: true)).kerning(-0.2).foregroundStyle(t[.bg]).fixedSize(horizontal: false, vertical: true)
+                Text(w.line).font(.onest(small ? 15 : 18, bold: true)).kerning(-0.2).foregroundStyle(t[.sayInk]).fixedSize(horizontal: false, vertical: true)
                     .padding(.horizontal, 15).padding(.vertical, small ? 7 : 10)
                     .background {
                         ZStack(alignment: .bottomLeading) {
-                            RoundedRectangle(cornerRadius: 18, style: .continuous).fill(t[.ink])
-                            Tail().fill(t[.ink]).frame(width: 16, height: 9).offset(x: tail - 8, y: 8)
+                            RoundedRectangle(cornerRadius: 18, style: .continuous).fill(t[.say])
+                            Tail().fill(t[.say]).frame(width: 16, height: 9).offset(x: tail - 8, y: 8)
                         }
                     }
                     .onGeometryChange(for: CGSize.self) { $0.size } action: { bubble = $0 }
@@ -237,8 +243,8 @@ struct Walker: View {
     var body: some View {
         let S = st.S, up = st.stepping && !st.still && Int(time * 10) % 2 == 0
         ZStack(alignment: .top) {
-            Canvas { c, _ in st.legs(Pen(c: c, s: S, t: t), x: 9, y: 18, step: st.stepping, time, tone: st.doorOpen && st.ax >= Double(st.W - 14) && !(t.value(.ink) > t.value(.bg)) ? .bg : .ink) }
-            AppIcon(app: app, side: 13 * S).padding(S / 2).background(t[.ink], in: RoundedRectangle(cornerRadius: 3.4 * S, style: .continuous)).offset(y: up ? 0 : S)
+            Canvas { c, _ in st.legs(Pen(c: c, s: S, t: t), x: 9, y: 18, step: st.stepping, time, tone: st.doorOpen && st.ax >= Double(st.W - 14) ? (t.accents != nil ? .leg : t.value(.ink) > t.value(.bg) ? .ink : .bg) : .line) }
+            AppIcon(app: app, side: 13 * S).padding(S / 2).background(t[.rim], in: RoundedRectangle(cornerRadius: 3.4 * S, style: .continuous)).offset(y: up ? 0 : S)
         }.frame(width: 18 * S, height: 18 * S)
     }
 }
@@ -246,8 +252,8 @@ struct Walker: View {
 struct CellView: View {
     let w: Warden, app: GuardedApp, t: Tones
     var body: some View {
-        let st = w.stage, S = st.S, cell = st.cells[app.id] ?? .init(), on = w.selected == app.id
-        Button { w.tap(app.id) } label: {
+        let st = w.stage, S = st.S, cell = st.cells[app.id] ?? .init(), on = w.selected == app.id, plate = t.accents != nil
+        return Button { w.tap(app.id) } label: {
             VStack(spacing: 4) {
                 TimelineView(.animation(minimumInterval: 1/20, paused: st.still)) { c in
                     let time = c.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 10000)
@@ -256,15 +262,15 @@ struct CellView: View {
                     ZStack(alignment: .bottom) {
                         Canvas { ctx, _ in st.drawCell(Pen(c: ctx, s: S, t: t), time, cell, now: c.date) }
                         if !cell.out {
-                            AppIcon(app: app, side: 13 * S).padding(S / 2).background(t[.ink], in: RoundedRectangle(cornerRadius: 3.4 * S, style: .continuous))
+                            AppIcon(app: app, side: 13 * S).padding(S / 2).background(t[.rim], in: RoundedRectangle(cornerRadius: 3.4 * S, style: .continuous))
                                 .offset(x: c.date < cell.shake && !st.still ? (Int(time * 24) % 2 == 0 ? S : -S) : 0, y: -S * (bob ? 7 : 6))
                         }
                     }
                 }
                 .frame(width: CGFloat(st.CW) * S, height: CGFloat(st.CH) * S)
                 AppName(app: app).font(.onest(12.5, bold: true)).kerning(-0.3).lineLimit(1).minimumScaleFactor(0.85)
-                    .foregroundStyle(on ? t[.bg] : t[.ink]).padding(.horizontal, 5).frame(maxWidth: CGFloat(st.CW) * S).frame(height: 20)
-                    .background(on ? t[.ink] : .clear, in: .capsule)
+                    .foregroundStyle(plate ? (on ? Color(hex: t.accents!.line) : t[.rim]) : on ? t[.bg] : t[.ink]).padding(.horizontal, 5).frame(maxWidth: CGFloat(st.CW) * S).frame(height: 20)
+                    .background(plate ? (on ? t[.metal] : t[.line]) : on ? t[.ink] : .clear, in: .capsule)
             }.contentShape(.rect)
         }
         .buttonStyle(.plain)
